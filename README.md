@@ -52,6 +52,33 @@ npm run build          # 배포용 빌드
 | `/profile` | 내 기록, 로그아웃 | 필요 |
 | 그 밖의 주소 | Not Found | |
 
+### CRUD 진입 경로
+
+```
+/stretches ─ 카드 클릭 ─→ /stretches/:id ─ 수정 ─→ /stretches/:id/edit ─ 저장 ─→ /stretches/:id
+     │                         └─ 삭제 → 정말 삭제하기 ─→ /stretches
+     └─ 기록하기 ─→ /stretches/new ─ 저장 ─→ /stretches/:id
+```
+
+## 배포 사이트 실행 기록
+
+2026-12-25에 https://stretch-log.vercel.app 에서 게스트로 로그인해 실행한 결과입니다. 데이터는 실제 Supabase에 저장됩니다.
+
+| 순서 | 한 일 | 결과 |
+| --- | --- | --- |
+| 1 조회 | `/stretches` 접속 | 예시 루틴 3건 표시. `?part=neck`에서는 1건 |
+| 2 검증 | 빈 폼으로 저장 | "제목을 입력해 주세요." 등 오류 3개, 저장되지 않음 |
+| 3 등록 | "의자에서 종아리 늘리기", 다리, 3분 저장 | `/stretches/5`로 이동 |
+| 4 수정 | 3분을 5분으로 변경 | "루틴을 수정했습니다.", 상세에 5분 표시 |
+| 5 삭제 | 삭제 → 정말 삭제하기 | "루틴을 삭제했습니다.", 목록이 다시 3건 |
+| 6 삭제 확인 | `/stretches/5` 직접 접속 | "없거나 삭제된 루틴입니다." |
+| 7 새로고침 | 다른 시험 기록(`/stretches/4`)의 상세에서 새로고침 | 같은 내용 유지 |
+| 8 권한 | 남의 글(`/stretches/1`) 열기 | 수정·삭제 버튼이 없음 |
+
+| 등록 | 수정 | 삭제 |
+| --- | --- | --- |
+| ![등록 후 상세 화면](docs/crud-1-create.jpg) | ![5분으로 수정된 화면](docs/crud-2-update.jpg) | ![삭제 후 목록](docs/crud-3-delete.jpg) |
+
 ## 폴더 구조
 
 ```
@@ -62,8 +89,16 @@ src/
 ├── contexts/    전역 상태: 로그인 사용자, 알림
 └── lib/         Supabase 요청, 검증, 오류 문구
 supabase/schema.sql   테이블과 권한 규칙
+docs/                 배포 사이트 실행 화면
 tests/                자동 테스트
 ```
+
+| 폴더 | 대표 파일 | 하는 일 |
+| --- | --- | --- |
+| `pages/` | `StretchNewPage.jsx` | 폼을 띄우고, 저장되면 상세로 이동 |
+| `components/` | `StretchForm.jsx` | 입력칸과 버튼을 그림. 저장 방법은 모름 |
+| `hooks/` | `useForm.js` | 입력값·오류·제출 중 상태를 관리 |
+| `lib/` | `stretches.js` | Supabase 요청 함수 |
 
 ---
 
@@ -77,17 +112,17 @@ tests/                자동 테스트
 2. **바뀌는 이유가 다르다**: `StretchForm`은 입력 규칙이, `StretchNewPage`는 저장 뒤 이동할 곳이 바뀔 때 고친다
 3. **모든 화면이 같아야 한다**: `AsyncView`, `Loading`, `ErrorState`, `EmptyState`
 
-| 컴포넌트 | 주요 props | 달라지는 것 |
-| --- | --- | --- |
-| `Button` | `variant`, `busy`, `to` | 모양, 비활성화와 진행 문구, 링크/버튼 |
-| `Field` | `label`, `error`, `multiline` | 라벨, 오류 표시, input/textarea |
-| `BodyPartPicker` | `value`, `allLabel` | 선택된 부위, '전체' 유무 |
-| `BodyMap` | `selected`, `size` | 색이 켜지는 부위, 크기 |
-| `AsyncView` | `result`, `empty` | 로딩/에러/빈 상태/성공 화면 |
-| `ErrorState`, `EmptyState`, `Loading` | `message`, `title`, `label` | 안내 문구와 다시 시도 버튼 |
-| `StretchList`, `StretchCard` | `stretches`, `stretch` | 보여 줄 데이터 |
-| `StretchForm` | `initial`, `onSubmit` | 등록/수정 |
-| `FormError` | `message` | 요청 실패 문구 |
+| 컴포넌트 | 주요 props | 달라지는 것 | 쓰는 곳 |
+| --- | --- | --- | --- |
+| `Button` | `variant`, `busy`, `to` | 모양, 비활성화와 진행 문구, 링크/버튼 | 거의 모든 화면 |
+| `Field` | `label`, `error`, `multiline` | 라벨, 오류 표시, input/textarea | 로그인, 목록 검색, 등록·수정 |
+| `BodyPartPicker` | `value`, `allLabel` | 선택된 부위, '전체' 유무 | 홈, 목록, 등록·수정 |
+| `BodyMap` | `selected`, `size` | 색이 켜지는 부위, 크기 | 홈, 카드, 상세, 등록·수정 |
+| `AsyncView` | `result`, `empty` | 로딩/에러/빈 상태/성공 화면 | 목록, 상세, 수정, 내 기록 |
+| `ErrorState`, `EmptyState`, `Loading` | `message`, `title`, `label` | 안내 문구와 다시 시도 버튼 | `AsyncView`와 각 페이지 |
+| `StretchList`, `StretchCard` | `stretches`, `stretch` | 보여 줄 데이터 | 목록, 내 기록 |
+| `StretchForm` | `initial`, `onSubmit` | 등록/수정 | 등록, 수정 |
+| `FormError` | `message` | 요청 실패 문구 | 폼, 상세, 내 기록 |
 
 페이지는 `pages/`에만, UI는 `components/`에만 둡니다. UI 컴포넌트는 Supabase를 부르지 않습니다.
 
@@ -95,6 +130,8 @@ tests/                자동 테스트
 
 - **props**는 부모가 준 값이라 받은 쪽에서 바꾸지 않습니다. **state**는 컴포넌트가 기억하는 값이고, 바뀌면 다시 렌더링됩니다.
 - 데이터는 props로 **아래로**, 변경 요청은 `onChange` 같은 함수로 **위로** 흐릅니다. `BodyPartPicker`는 선택값을 직접 갖지 않고 부모에게 알리기만 해서, 홈·목록·폼에서 모두 쓸 수 있습니다.
+
+예: `StretchForm`에서 `initial`, `submitLabel`, `onSubmit`은 페이지가 준 **props**이고, 입력 중인 제목과 오류는 `useForm`이 기억하는 **state**입니다.
 
 | 상태 | 둔 곳 | 이유 |
 | --- | --- | --- |
@@ -104,11 +141,17 @@ tests/                자동 테스트
 | 검색어 | 목록 페이지 state | 글자마다 바뀌고 공유할 필요가 없다 |
 | 로그인 사용자, 알림 | Context | 여러 화면이 함께 쓰고, 화면이 바뀌어도 남아야 한다 |
 
+훅은 **화면과 상관없이 되풀이되는 상태 관리**를 기준으로 나눴습니다.
+
+- `useAsync`: 로딩·성공·실패 전환을 화면마다 다시 쓰지 않으려고 분리
+- `useStretches`, `useMyStretches`, `useStretch`: 화면이 "무엇을 조회하는지"만 알면 되도록 분리
+- `useForm`: 로그인 폼과 루틴 폼이 같은 제출 흐름을 쓰도록 분리
+
 필터된 목록은 state로 두지 않습니다. 원본과 조건으로 **계산할 수 있는 값**을 따로 저장하면 둘이 어긋날 수 있기 때문입니다.
 
 ### 3. useEffect와 데이터 요청
 
-`useEffect`는 **화면을 그린 뒤** 실행되고, 의존성 배열의 값이 바뀌면 다시 실행됩니다. 서버 요청처럼 렌더링 밖의 일을 여기서 합니다.
+`useEffect`는 **화면을 그린 뒤** 실행되고, 의존성 배열의 값이 바뀌면 다시 실행됩니다. 서버 요청처럼 렌더링 밖의 일을 여기서 합니다. 아래는 `src/hooks/useAsync.js`의 핵심입니다.
 
 ```js
 useEffect(() => {
@@ -136,6 +179,14 @@ useEffect(() => {
 | 빈 상태 | 빈 배열 또는 없는 id | "표시할 데이터가 없습니다." + 다음에 할 일 |
 | 성공 | 데이터 있음 | 내용 |
 
+```
+화면 열기 → 로딩 ─ 데이터 있음 → 성공
+              ├── 데이터 없음 → 빈 상태
+              └── 요청 실패   → 에러 ─ 다시 시도 → 로딩
+```
+
+폼은 `src/lib/validate.js`의 규칙을 통과해야 저장 요청을 보냅니다. 제목은 1~40자, 부위는 필수, 시간은 1~60 사이의 정수, 동작 순서는 1~1000자입니다. DB에도 같은 범위의 제약을 걸었습니다.
+
 ### 5. 기능 하나가 연결되는 과정: 루틴 등록
 
 ```
@@ -149,9 +200,38 @@ useEffect(() => {
   → 실패      submitError 변경 → 폼 위에 이유 표시, 입력값은 유지
 ```
 
-상태 변경이 화면 변경으로 이어지는 다른 지점: 부위 필터·검색어 → 목록, 부위 선택 → 인체 그림, 삭제 → 확인 버튼, 로그인 → 메뉴.
+나머지 흐름도 같은 구조입니다.
 
-### 6. 안전하게 만들기 위해 신경 쓴 것
+- **목록**: `StretchListPage` → `useStretches` → `listStretches()` → `AsyncView` → `StretchList`
+- **수정**: `StretchEditPage` → `useStretch(id)`로 기존 값 조회 → `StretchForm` → `updateStretch()` → 상세로 이동
+- **삭제**: `StretchDetailPage` → 확인 버튼 → `deleteStretch()` → 목록으로 이동
+
+상태 변경이 화면 변경으로 이어지는 다른 지점:
+
+| 사용자가 한 일 | 상태를 바꾸는 함수 | 다시 그려지는 곳 |
+| --- | --- | --- |
+| 부위 필터 선택 | `setPart` | 목록 |
+| 검색어 입력 | `setQuery` | 목록 |
+| 폼에서 부위 선택 | `setValue('body_part', …)` | 인체 그림과 미리보기 |
+| 삭제 누르기 | `setConfirming(true)` | "정말 삭제하기" 버튼 |
+| 로그인 | `AuthContext`의 사용자 변경 | 상단 메뉴 |
+
+### 6. Supabase를 고른 이유와 연동하며 어려웠던 점
+
+Firebase와 비교해 Supabase를 골랐습니다.
+
+- **데이터 모양이 표에 맞는다**: 루틴은 제목·부위·시간처럼 항목이 정해져 있습니다. Postgres에서는 "시간은 1~60" 같은 규칙을 DB에 직접 걸 수 있습니다.
+- **서버를 따로 만들지 않아도 된다**: 브라우저가 DB에 바로 요청하고, 누가 무엇을 할 수 있는지는 RLS가 판단합니다.
+- **로그인과 DB가 이어져 있다**: 로그인한 사용자 번호(`auth.uid()`)를 권한 규칙에서 그대로 씁니다.
+
+| 어려웠던 점 | 원인 | 해결 |
+| --- | --- | --- |
+| 배포하면 접속 정보를 못 읽을 상황이었다 | Vite는 `VITE_`로 시작하는 값만 읽는데, Vercel 연동은 `NEXT_PUBLIC_SUPABASE_` 이름으로 등록한다 | 코드의 이름을 맞추고 `vite.config.js`의 `envPrefix`에 지정했다 |
+| 관리자 키가 브라우저에 섞일 위험 | 연동이 DB 비밀번호와 관리자 키도 함께 등록한다 | 공개용 이름만 허용하고, 배포된 파일에 비밀값이 없는지 확인했다 |
+| 권한이 없는 수정·삭제가 성공처럼 보인다 | RLS에 막히면 오류 없이 0건이 돌아온다 | 결과가 비면 실패로 처리했다 (`requireRow`) |
+| 실패해도 `catch`로 가지 않는다 | Supabase는 예외 대신 `{ error }`를 돌려준다 | `run()`에서 예외로 바꿨다 |
+
+### 7. 안전하게 만들기 위해 신경 쓴 것
 
 - **권한은 DB에서 막는다**: 수정 버튼을 숨기는 것은 안내일 뿐입니다. 조회는 누구나, 등록은 로그인 사용자, 수정·삭제는 작성자만 되도록 RLS 정책을 걸었습니다.
 - **조용한 실패를 드러낸다**: RLS에 막힌 수정·삭제는 오류 없이 0건으로 끝납니다. 결과가 비면 실패로 바꿔 화면에 알립니다.
