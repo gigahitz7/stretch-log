@@ -4,7 +4,7 @@
 
 부위별 스트레칭 루틴을 등록·조회·수정·삭제하는 React SPA입니다. 데이터는 Supabase(원격 Postgres)에 저장합니다.
 
-- **배포 URL**: (배포 후 기입)
+- **배포 URL**: https://stretch-log.vercel.app
 - **저장소**: https://github.com/gigahitz7/stretch-log
 
 ## 기술 스택
@@ -30,14 +30,14 @@ npm run build          # 배포용 빌드
 1. Supabase에서 새 프로젝트를 만든다.
 2. SQL Editor에서 [`supabase/schema.sql`](supabase/schema.sql)을 한 번 실행한다.
 3. Authentication 설정에서 익명 로그인(Anonymous sign-ins)을 켠다. 가입 확인 메일 없이 바로 쓰려면 Confirm email을 끈다.
-4. 프로젝트 URL과 publishable key를 `.env`에 넣는다. 배포할 때는 Vercel의 Environment Variables에 같은 이름으로 등록한다.
+4. 프로젝트 URL과 publishable key를 `.env`에 넣는다. 배포 환경에는 Vercel의 Supabase 연동이 같은 이름으로 자동 등록한다.
 
 | 이름 | 값 |
 | --- | --- |
-| `VITE_SUPABASE_URL` | 프로젝트 URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key |
+| `NEXT_PUBLIC_SUPABASE_URL` | 프로젝트 URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key |
 
-`.env`는 `.gitignore`에 있어 GitHub에 올라가지 않습니다. `VITE_`로 시작하는 값은 브라우저 코드에 포함되므로, 관리자용 secret key는 절대 넣지 않습니다. 실제 보호는 DB의 권한 규칙(RLS)이 맡습니다.
+`.env`는 `.gitignore`에 있어 GitHub에 올라가지 않습니다. `vite.config.js`의 `envPrefix`에 따라 `NEXT_PUBLIC_SUPABASE_`로 시작하는 공개용 값만 브라우저 코드에 포함됩니다. DB 비밀번호와 관리자 키는 이름이 달라 들어가지 않습니다. 실제 보호는 DB의 권한 규칙(RLS)이 맡습니다.
 
 ## 라우트
 
